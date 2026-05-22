@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  dragonfly:
+    image: docker.dragonflydb.io/dragonflydb/dragonfly:latest
+    container_name: dragonfly_webauthn
+    # Настройка автоматического перезапуска при сбое
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    # Позволяет Dragonfly использовать механизм io_uring напрямую в ядре Linux
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    # Ограничения ресурсов контейнера (подстройте под свой сервер)
+    deploy:
+      resources:
+        limits:
+          cpus: '2'          # Выделяем 2 ядра CPU
+          memory: 2g         # Ограничиваем память в 2 ГБ
+    command: >
+      --logtostderr
+      --port=6379
+      --proactor_threads=2   # Должно строго соответствовать выделенным cpus выше
+      --maxmemory=1500mb     # Лимит памяти для данных (оставляем запас для системы)
+      --keys_output_limit=1000
+    volumes:
+      # Папка для сохранения snapshot-файлов, если включен persistence
+      - dragonfly_data:/data
+
+networks:
+  beauty-service-recording-system:
+    driver: bridge
+    external:
+      name: beauty-service-recording-system
+
+volumes:
+  dragonfly_data:
