@@ -2,7 +2,8 @@ package com.wave.user_service.auth;
 
 import org.junit.jupiter.api.Test;
 
-import com.wave.user_service.helpers.fakes.FakeChallengeRepository;
+import com.wave.user_service.helpers.TestData;
+import com.wave.user_service.helpers.fakes.repositories.FakeChallengeRepository;
 import com.wave.user_service.service.ChallengeService;
 import com.webauthn4j.data.client.challenge.Challenge;
 
@@ -14,8 +15,8 @@ public class WebAuthnChallengeTest {
 
     @Test
     void shouldGenerateUniqueChallenge() {
-        Mono<Challenge> first = challengeService.generateChallenge();
-        Mono<Challenge> second = challengeService.generateChallenge();
+        Mono<Challenge> first = challengeService.generateChallenge(TestData.validUserId());
+        Mono<Challenge> second = challengeService.generateChallenge(TestData.validUserId());
 
         StepVerifier.create(
             Mono.zip(first, second)
@@ -29,11 +30,11 @@ public class WebAuthnChallengeTest {
     void shouldStoreChallenge() {
 
         Mono<Challenge> challengeMono =
-                challengeService.generateChallenge();
+                challengeService.generateChallenge(TestData.validUserId());
 
         StepVerifier.create(
             challengeMono.flatMap(challenge ->
-                challengeService.exists(challenge)
+                challengeService.exists(challenge, TestData.validUserId())
             ))
         .expectNext(true)
         .verifyComplete();
@@ -43,18 +44,18 @@ public class WebAuthnChallengeTest {
     void shouldInvalidateChallengeAfterUsage() {
 
         Mono<Challenge> challengeMono =
-            challengeService.generateChallenge();
+            challengeService.generateChallenge(TestData.validUserId());
 
         StepVerifier.create(
             challengeMono.flatMap(challenge ->
-                challengeService.consume(challenge)
+                challengeService.consume(challenge, TestData.validUserId())
             ))
         .expectNext(true)
         .verifyComplete();
 
         StepVerifier.create(
             challengeMono.flatMap(challenge ->
-                challengeService.exists(challenge)
+                challengeService.exists(challenge, TestData.validUserId())
             ))
         .expectNext(false)
         .verifyComplete();
